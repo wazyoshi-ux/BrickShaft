@@ -1,0 +1,40 @@
+name: Build Crystal Descent
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test game rules and assets
+        run: |
+          make test
+          make test-assets
+      - name: Build and smoke test desktop
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsdl2-dev pkg-config
+          make desktop
+          SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/crystal-descent --smoke-test
+      - name: Build for TrimUI Brick
+        run: |
+          docker pull ghcr.io/loveretro/tg5040-toolchain:latest
+          docker run --rm -v "$GITHUB_WORKSPACE:/root/workspace/game" -w /root/workspace/game ghcr.io/loveretro/tg5040-toolchain:latest make handheld
+      - name: Package NextUI files
+        run: |
+          test -f "build/Crystal Descent.pak/crystal-descent"
+          test -f "build/Crystal Descent.pak/assets/sounds/music.wav"
+          mkdir -p build/release/Tools/tg5040
+          cp -R "build/Crystal Descent.pak" build/release/Tools/tg5040/
+          cp -R build/.media build/release/Tools/tg5040/
+          cd build/release
+          zip -r "$GITHUB_WORKSPACE/CrystalDescent-NextUI.zip" Tools
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CrystalDescent-NextUI
+          path: CrystalDescent-NextUI.zip
+          if-no-files-found: error
