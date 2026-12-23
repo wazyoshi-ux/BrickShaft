@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crystal Descent</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101322;color:#d5e7e4;font:15px system-ui,sans-serif;display:grid;justify-items:center;gap:12px;padding:18px}
+main{width:min(100%,900px)}canvas{display:block;width:100%;aspect-ratio:4/3;image-rendering:pixelated;background:#181d36;border:1px solid #51466c}
+p{margin:9px 0;color:#aebcce;line-height:1.5}button{border:1px solid #665984;background:#292441;color:#d7eee5;padding:10px 18px;border-radius:8px;font:inherit;touch-action:none;cursor:pointer}
+.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+</style>
+</head>
+<body><main>
+<canvas id="game" width="640" height="480" aria-label="Crystal Descent 游戏画面"></canvas>
+<p>左右键 / A D 移动，↓ / S 穿过脚下平台，↑ ↓ 选择菜单，Enter 确认，Esc / P 暂停或返回。</p>
+<div class="controls">
+<button data-key="left">◀ 左</button><button data-key="right">右 ▶</button>
+<button data-key="up">▲</button><button data-key="down">▼ 下 / 穿落</button>
+<button data-key="ok">确认</button><button data-key="back">暂停 / 返回</button>
+</div>
+</main>
+<script src="game.js"></script>
+<script src="view.js"></script>
+</body></html>
