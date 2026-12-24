@@ -1,3 +1,5 @@
+#define BRICK_MENU_UNIT 2
+#include "brick_menu.h"
 #include "visual.h"
 #include "font.h"
 #include <stdio.h>
@@ -234,21 +236,24 @@ void visual_draw(const Game *g,const char *heading,const char *sub,
         SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
         SDL_SetRenderDrawColor(r,10,12,27,200); box(0,0,640,480);
         SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_NONE);
-        paint(98,53,444,374,79,65,114); paint(101,56,438,368,24,25,48);
-        paint(106,61,428,2,92,76,134);
-        col(143,234,213); text(122,77,3,heading);
-        col(153,148,186); text(122,111,2,sub);
-        crystal(504,72,30,1); crystal(516,86,18,0);
+        paint(BM_PANEL_X,BM_PANEL_Y,BM_PANEL_W,BM_PANEL_H,79,65,114);
+        paint(BM_PANEL_X+3,BM_PANEL_Y+3,BM_PANEL_W-6,BM_PANEL_H-6,24,25,48);
+        paint(BM_PANEL_X+8,BM_PANEL_Y+8,BM_PANEL_W-16,2,92,76,134);
+        col(143,234,213); text(BM_TITLE_X,BM_TITLE_Y,BM_TITLE_SCALE,heading);
+        col(153,148,186); text(BM_SUB_X,BM_SUB_Y,BM_SUB_SCALE,sub);
+        crystal(BM_PANEL_X+392,BM_TITLE_Y+8,30,1);
+        crystal(BM_PANEL_X+404,BM_TITLE_Y+22,18,0);
         for(int i=0;i<count;i++) {
-            int y=147+i*42;
+            int y=BM_ROW_Y(i);
             if(i==selected) {
-                paint(116,y,408,35,49,66,87); paint(116,y,4,35,100,221,193);
+                paint(BM_ROW_X,y,BM_ROW_W,BM_ROW_H,49,66,87);
+                paint(BM_ROW_X,y,BM_ROW_BAR_W,BM_ROW_H,100,221,193);
                 col(245,230,187);
             } else col(153,166,190);
-            text(140,y+10,2,items[i]);
+            text(BM_ROW_TEXT_X,y+BM_ROW_TEXT_DY,BM_ROW_SCALE,items[i]);
         }
-        paint(116,369,408,2,64,57,93);
-        col(153,148,186); text(122,388,2,"A SELECT  B BACK");
+        paint(BM_LINE_X,BM_LINE_Y,BM_LINE_W,BM_LINE_H,64,57,93);
+        col(153,148,186); text(BM_HINT_X,BM_HINT_Y,BM_HINT_SCALE,BM_HINT);
     }
     SDL_RenderPresent(r);
 }

@@ -1,5 +1,7 @@
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
+#define BRICK_MENU_UNIT 2
+#include "brick_menu.h"
 #include "game.h"
 #include "visual.h"
 #include "audio.h"
@@ -43,7 +45,11 @@ static void new_game(void) {
     game_reset(&game,SDL_GetTicks() ^ (uint32_t)time(NULL),bests[difficulty]);
     screen=PLAY; selected=0; facing=1; audio_play(S_START);
 }
-static int menu_count(void) { return screen==END?2:5; }
+/* Unified menu: main action, sound, music, secondary actions, EXIT last. */
+static int menu_count(void) {
+    if(screen==TITLE || screen==PAUSE) return 6;
+    return 5; /* END and HELP */
+}
 static void navigate(int dir) {
     if(screen==PLAY || screen==DYING || screen==HELP) return;
     selected=(selected+menu_count()+(dir<0?-1:1))%menu_count();
@@ -54,51 +60,54 @@ static void back(void) {
     else if(screen==PAUSE) { screen=PLAY; audio_play(S_SELECT); }
     else if(screen==END) { screen=TITLE; selected=0; audio_play(S_SELECT); }
     else if(screen==HELP) { screen=TITLE; selected=4; audio_play(S_SELECT); }
-    else if(screen==TITLE) running=0;
+    else if(screen==TITLE) running=0; /* B leaves the game */
 }
 static void confirm(void) {
     if(screen==PLAY) { back(); return; }
     if(screen==DYING) return;
     if(screen==HELP) { back(); return; }
+    if(selected==BM_SLOT_SOUND || selected==BM_SLOT_MUSIC) {
+        if(selected==BM_SLOT_SOUND) sound=!sound; else music=!music;
+        audio_settings(sound,music); save(); audio_play(S_SELECT); return;
+    }
+    if(selected==BM_EXIT_INDEX(menu_count())) { running=0; return; }
     if(screen==TITLE) {
-        if(selected==0) { new_game(); return; }
-        if(selected==1) { difficulty=(difficulty+1)%3; game.best=bests[difficulty]; }
-        if(selected==2) sound=!sound;
-        if(selected==3) music=!music;
+        if(selected==BM_SLOT_MAIN) { new_game(); return; }
+        if(selected==BM_SLOT_ALT) { difficulty=(difficulty+1)%3; game.best=bests[difficulty];
+                                    save(); audio_play(S_SELECT); return; }
         if(selected==4) { screen=HELP; audio_play(S_SELECT); return; }
     } else if(screen==PAUSE) {
-        if(selected==0) { screen=PLAY; audio_play(S_SELECT); return; }
-        if(selected==1) { new_game(); return; }
-        if(selected==2) { screen=TITLE; selected=0; audio_play(S_SELECT); return; }
-        if(selected==3) sound=!sound;
-        if(selected==4) music=!music;
+        if(selected==BM_SLOT_MAIN) { screen=PLAY; audio_play(S_SELECT); return; }
+        if(selected==BM_SLOT_ALT) { new_game(); return; } /* RESTART */
+        if(selected==4) { screen=TITLE; selected=0; audio_play(S_SELECT); return; }
     } else if(screen==END) {
-        if(selected==0) new_game();
-        else { screen=TITLE; selected=0; audio_play(S_SELECT); }
-        return;
+        if(selected==BM_SLOT_MAIN) new_game();
+        else if(selected==BM_SLOT_ALT) { screen=TITLE; selected=0; audio_play(S_SELECT); }
     }
-    audio_settings(sound,music); save(); audio_play(S_SELECT);
 }
 static void draw(void) {
     if(screen==PLAY || screen==DYING) { visual_draw(&game,0,0,0,0,0,facing); return; }
-    const char *items[5],*heading,*sub;
+    const char *items[BM_ROW_MAX],*heading,*sub;
     char diff[32];
     snprintf(diff,sizeof(diff),"DIFFICULTY %s",difficulties[difficulty]);
     if(screen==HELP) {
         const char *help[]={"MOVE LEFT OR RIGHT","DOWN TO DROP THROUGH","FOLLOW THE ARROWS","LONG FALLS HURT","B TO RETURN"};
         visual_draw(&game,"HOW TO PLAY","FIELD GUIDE",help,5,-1,facing); return;
     }
+    items[BM_SLOT_SOUND]=sound?BM_LABEL_SOUND_ON:BM_LABEL_SOUND_OFF;
+    items[BM_SLOT_MUSIC]=music?BM_LABEL_MUSIC_ON:BM_LABEL_MUSIC_OFF;
     if(screen==TITLE) {
         heading="CRYSTAL DESCENT"; sub="ARCADE SHAFT";
-        items[0]="START"; items[1]=diff; items[2]=sound?"SOUND ON":"SOUND OFF";
-        items[3]=music?"MUSIC ON":"MUSIC OFF"; items[4]="HOW TO PLAY";
+        items[BM_SLOT_MAIN]=BM_LABEL_START;
+        items[BM_SLOT_ALT]=diff; items[4]="HOW TO PLAY"; items[5]=BM_LABEL_EXIT;
     } else if(screen==PAUSE) {
         heading="PAUSED"; sub="GAME MENU";
-        items[0]="RESUME"; items[1]="RESTART"; items[2]="TITLE";
-        items[3]=sound?"SOUND ON":"SOUND OFF"; items[4]=music?"MUSIC ON":"MUSIC OFF";
+        items[BM_SLOT_MAIN]=BM_LABEL_RESUME;
+        items[BM_SLOT_ALT]=BM_LABEL_RESTART; items[4]=BM_LABEL_TITLE; items[5]=BM_LABEL_EXIT;
     } else {
         heading="GAME OVER"; sub="LIFE DEPLETED";
-        items[0]="RETRY"; items[1]="TITLE";
+        items[BM_SLOT_MAIN]=BM_LABEL_RETRY;
+        items[BM_SLOT_ALT]=BM_LABEL_TITLE; items[4]=BM_LABEL_EXIT;
     }
     visual_draw(&game,heading,sub,items,menu_count(),selected,facing);
 }
@@ -111,7 +120,7 @@ static void down(void) {
     else navigate(1);
 }
 static void axis(int a,int v) {
-    int sign=v< -17000?-1:v>17000?1:0;
+    int sign=v< -BM_AXIS_THRESHOLD?-1:v>BM_AXIS_THRESHOLD?1:0;
     if(a==0) joy_x=sign;
     if(a==1) {
         if(sign && sign!=menu_axis) {
@@ -148,8 +157,10 @@ static void events(void) {
             else if(e.jhat.value&SDL_HAT_DOWN) down();
         }
         if(e.type==SDL_JOYBUTTONDOWN && e.jbutton.which==id) {
-            if(e.jbutton.button==1 || e.jbutton.button==7) confirm();
-            else if(e.jbutton.button==0 || e.jbutton.button==6 || e.jbutton.button==8) back();
+            /* Unified mapping: A / START confirm, B / SELECT / MENU back. */
+            if(e.jbutton.button==BM_BTN_A || e.jbutton.button==BM_BTN_START) confirm();
+            else if(e.jbutton.button==BM_BTN_B || e.jbutton.button==BM_BTN_SELECT ||
+                    e.jbutton.button==BM_BTN_MENU) back();
         }
     }
 }
