@@ -238,7 +238,6 @@ void visual_draw(const Game *g,const char *heading,const char *sub,
         SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_NONE);
         paint(BM_PANEL_X,BM_PANEL_Y,BM_PANEL_W,BM_PANEL_H,79,65,114);
         paint(BM_PANEL_X+3,BM_PANEL_Y+3,BM_PANEL_W-6,BM_PANEL_H-6,24,25,48);
-        paint(BM_PANEL_X+8,BM_PANEL_Y+8,BM_PANEL_W-16,2,92,76,134);
         col(143,234,213); text(BM_TITLE_X,BM_TITLE_Y,BM_TITLE_SCALE,heading);
         col(153,148,186); text(BM_SUB_X,BM_SUB_Y,BM_SUB_SCALE,sub);
         crystal(BM_PANEL_X+392,BM_TITLE_Y+8,30,1);
